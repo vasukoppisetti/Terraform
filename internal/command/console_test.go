@@ -10,7 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/hashicorp/cli"
 	"github.com/hashicorp/terraform/internal/configs/configschema"
 	"github.com/hashicorp/terraform/internal/providers"
 	"github.com/zclconf/go-cty/cty"
@@ -28,7 +27,7 @@ func TestConsole_basic(t *testing.T) {
 	t.Chdir(tmp)
 
 	p := testProvider()
-	ui := cli.NewMockUi()
+	ui := testUiWrapped(t)
 	view, _ := testView(t)
 	c := &ConsoleCommand{
 		Meta: Meta{
@@ -78,7 +77,7 @@ func TestConsole_tfvars(t *testing.T) {
 			},
 		},
 	}
-	ui := cli.NewMockUi()
+	ui := testUiWrapped(t)
 	view, _ := testView(t)
 	c := &ConsoleCommand{
 		Meta: Meta{
@@ -130,7 +129,7 @@ func TestConsole_unsetRequiredVars(t *testing.T) {
 			},
 		},
 	}
-	ui := cli.NewMockUi()
+	ui := testUiWrapped(t)
 	view, _ := testView(t)
 	c := &ConsoleCommand{
 		Meta: Meta{
@@ -163,7 +162,7 @@ func TestConsole_variables(t *testing.T) {
 	t.Chdir(td)
 
 	p := testProvider()
-	ui := cli.NewMockUi()
+	ui := testUiWrapped(t)
 	view, _ := testView(t)
 	c := &ConsoleCommand{
 		Meta: Meta{
@@ -205,7 +204,7 @@ func TestConsole_modules(t *testing.T) {
 	t.Chdir(td)
 
 	p := applyFixtureProvider()
-	ui := cli.NewMockUi()
+	ui := testUiWrapped(t)
 	view, _ := testView(t)
 
 	c := &ConsoleCommand{
@@ -247,7 +246,7 @@ func TestConsole_modulesPlan(t *testing.T) {
 	t.Chdir(td)
 
 	p := applyFixtureProvider()
-	ui := cli.NewMockUi()
+	ui := testUiWrapped(t)
 	view, _ := testView(t)
 
 	c := &ConsoleCommand{
