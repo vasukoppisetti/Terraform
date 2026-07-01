@@ -467,7 +467,7 @@ func (c *StateMigrateCommand) getSingleProvider(ctx context.Context, store *conf
 	}
 
 	// Return advice to the calling code about what to do regarding safe state store provider installation
-	safeInstallAction = c.determineSafeProviderInstallAction(store.ProviderAddr, providerLocations)
+	safeInstallAction = c.determineSafeProviderInstallAction(store.ProviderAddr, providerLocations, locks)
 
 	return true, newLocks, safeInstallAction, stateStoreProviderAuthResult, diags
 }
