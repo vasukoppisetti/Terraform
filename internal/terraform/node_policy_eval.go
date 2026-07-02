@@ -51,7 +51,7 @@ func (n *nodePolicyEval) DynamicExpand(ctx EvalContext) (*Graph, tfdiags.Diagnos
 	}
 
 	// ensure the graph has a single root
-	addRootNodeToGraph(&policyGraph.graph)
+	policyGraph.graph.AddRoot(graphNodeRoot{"policy"})
 	return &policyGraph.graph, nil
 }
 
