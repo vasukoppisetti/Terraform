@@ -335,7 +335,7 @@ func TestStateMigrate_fromStateStoreToStateStore_inDifferentProviders(t *testing
 		}
 		// hashicorp/test2
 		destinationPssSchema := map[string]providers.Schema{
-			"test2_store": {
+			"test2_dst": {
 				Body: &configschema.Block{
 					Attributes: map[string]*configschema.Attribute{},
 				},
@@ -343,7 +343,7 @@ func TestStateMigrate_fromStateStoreToStateStore_inDifferentProviders(t *testing
 		}
 		destinationProvider := mockPluggableStateStorageProvider(destinationPssSchema)
 		destinationProvider.MockStates = testing_provider.MockStateBytes{
-			"test2_store": map[string][]byte{}, // No existing state in the destination
+			"test2_dst": map[string][]byte{}, // No existing state in the destination
 		}
 		providerSource := newMockProviderSource(t, map[string][]string{
 			"hashicorp/test":  {"1.2.3"},
@@ -381,8 +381,8 @@ func TestStateMigrate_fromStateStoreToStateStore_inDifferentProviders(t *testing
 
 		expectedMsg := []string{
 			"Initializing provider plugin for state store \"test_src\"...\n- Reusing previous version of hashicorp/test from the dependency lock file",
-			"Initializing provider plugin for state store \"test2_store\"...\n- Finding latest version of hashicorp/test2...\n- Installing hashicorp/test2 v3.2.1...\n- Installed hashicorp/test2 v3.2.1 (verified checksum)",
-			`Migrating state from state store "test_src" (hashicorp/test) to state store "test2_store" (hashicorp/test2)...`,
+			"Initializing provider plugin for state store \"test2_dst\"...\n- Finding latest version of hashicorp/test2...\n- Installing hashicorp/test2 v3.2.1...\n- Installed hashicorp/test2 v3.2.1 (verified checksum)",
+			`Migrating state from state store "test_src" (hashicorp/test) to state store "test2_dst" (hashicorp/test2)...`,
 		}
 		for _, expectedMsg := range expectedMsg {
 			if !strings.Contains(out.Stdout(), expectedMsg) {
@@ -391,7 +391,7 @@ func TestStateMigrate_fromStateStoreToStateStore_inDifferentProviders(t *testing
 		}
 
 		// Assert the state is migrated successfully to the destination state store by inspecting the mock.
-		b, err = destinationProvider.MockStates.Read("test2_store", "default")
+		b, err = destinationProvider.MockStates.Read("test2_dst", "default")
 		if err != nil {
 			t.Fatalf("unable to find migrated state in mock provider: %s", err)
 		}
@@ -439,6 +439,9 @@ provider "registry.terraform.io/hashicorp/test2" {
 
 provider "registry.terraform.io/hashicorp/test2" {
   version = "3.2.1"
+  hashes = [
+    "h1:gv1gFnIZulslzchnaoyMJ5KoPvoRgVvSGb3tVS803iw=",
+  ]
 }`
 		if err := os.WriteFile(filepath.Join(wd.RootModuleDir(), dependencyLockFilename), []byte(lockFileContents), 0644); err != nil {
 			t.Fatalf("unable to overwrite dependency lock file as part of test setup: %s", err)
@@ -463,7 +466,7 @@ provider "registry.terraform.io/hashicorp/test2" {
 		}
 		// hashicorp/test2
 		destinationPssSchema := map[string]providers.Schema{
-			"test2_store": {
+			"test2_dst": {
 				Body: &configschema.Block{
 					Attributes: map[string]*configschema.Attribute{},
 				},
@@ -471,7 +474,7 @@ provider "registry.terraform.io/hashicorp/test2" {
 		}
 		destinationProvider := mockPluggableStateStorageProvider(destinationPssSchema)
 		destinationProvider.MockStates = testing_provider.MockStateBytes{
-			"test2_store": map[string][]byte{}, // No existing state in the destination
+			"test2_dst": map[string][]byte{}, // No existing state in the destination
 		}
 		providerSource := newMockProviderSource(t, map[string][]string{
 			"hashicorp/test":  {"1.2.3"},
@@ -509,8 +512,8 @@ provider "registry.terraform.io/hashicorp/test2" {
 
 		expectedMsg := []string{
 			"Initializing provider plugin for state store \"test_src\"...\n- Finding hashicorp/test versions matching \"1.2.3\"...\n- Installing hashicorp/test v1.2.3...\n- Installed hashicorp/test v1.2.3 (verified checksum)",
-			"Initializing provider plugin for state store \"test2_store\"...\n- Reusing previous version of hashicorp/test2 from the dependency lock file",
-			`Migrating state from state store "test_src" (hashicorp/test) to state store "test2_store" (hashicorp/test2)...`,
+			"Initializing provider plugin for state store \"test2_dst\"...\n- Reusing previous version of hashicorp/test2 from the dependency lock file",
+			`Migrating state from state store "test_src" (hashicorp/test) to state store "test2_dst" (hashicorp/test2)...`,
 		}
 		for _, expectedMsg := range expectedMsg {
 			if !strings.Contains(out.Stdout(), expectedMsg) {
@@ -519,7 +522,7 @@ provider "registry.terraform.io/hashicorp/test2" {
 		}
 
 		// Assert the state is migrated successfully to the destination state store by inspecting the mock.
-		b, err = destinationProvider.MockStates.Read("test2_store", "default")
+		b, err = destinationProvider.MockStates.Read("test2_dst", "default")
 		if err != nil {
 			t.Fatalf("unable to find migrated state in mock provider: %s", err)
 		}
@@ -571,7 +574,7 @@ provider "registry.terraform.io/hashicorp/test2" {
 		}
 		// hashicorp/test2
 		destinationPssSchema := map[string]providers.Schema{
-			"test2_store": {
+			"test2_dst": {
 				Body: &configschema.Block{
 					Attributes: map[string]*configschema.Attribute{},
 				},
@@ -579,7 +582,7 @@ provider "registry.terraform.io/hashicorp/test2" {
 		}
 		destinationProvider := mockPluggableStateStorageProvider(destinationPssSchema)
 		destinationProvider.MockStates = testing_provider.MockStateBytes{
-			"test2_store": map[string][]byte{}, // No existing state in the destination
+			"test2_dst": map[string][]byte{}, // No existing state in the destination
 		}
 		providerSource := newMockProviderSource(t, map[string][]string{
 			"hashicorp/test":  {"1.2.3"},
@@ -617,8 +620,8 @@ provider "registry.terraform.io/hashicorp/test2" {
 
 		expectedMsg := []string{
 			"Initializing provider plugin for state store \"test_src\"...\n- Finding hashicorp/test versions matching \"1.2.3\"...\n- Installing hashicorp/test v1.2.3...\n- Installed hashicorp/test v1.2.3 (verified checksum)",
-			"Initializing provider plugin for state store \"test2_store\"...\n- Finding latest version of hashicorp/test2...\n- Installing hashicorp/test2 v3.2.1...\n- Installed hashicorp/test2 v3.2.1 (verified checksum)",
-			`Migrating state from state store "test_src" (hashicorp/test) to state store "test2_store" (hashicorp/test2)...`,
+			"Initializing provider plugin for state store \"test2_dst\"...\n- Finding latest version of hashicorp/test2...\n- Installing hashicorp/test2 v3.2.1...\n- Installed hashicorp/test2 v3.2.1 (verified checksum)",
+			`Migrating state from state store "test_src" (hashicorp/test) to state store "test2_dst" (hashicorp/test2)...`,
 		}
 		for _, expectedMsg := range expectedMsg {
 			if !strings.Contains(out.Stdout(), expectedMsg) {
@@ -627,7 +630,7 @@ provider "registry.terraform.io/hashicorp/test2" {
 		}
 
 		// Assert the state is migrated successfully to the destination state store by inspecting the mock.
-		b, err = destinationProvider.MockStates.Read("test2_store", "default")
+		b, err = destinationProvider.MockStates.Read("test2_dst", "default")
 		if err != nil {
 			t.Fatalf("unable to find migrated state in mock provider: %s", err)
 		}
@@ -659,6 +662,502 @@ provider "registry.terraform.io/hashicorp/test2" {
 }
 `
 		if diff := cmp.Diff(expectedContents, string(lockFileBytes)); diff != "" {
+			t.Fatalf("unexpected dependency lock file contents, diff:\n%s", diff)
+		}
+	})
+}
+
+func TestStateMigrate_fromStateStoreToStateStore_interactiveProviderApproval(t *testing.T) {
+	t.Run("both providers already in lock file, user not prompted for provider approval", func(t *testing.T) {
+		wd := tempWorkingDirFixture(t, "state-store-changed/provider-used")
+		t.Chdir(wd.RootModuleDir())
+
+		// Replace dep lock file in fixtures so that both providers are already in the dep lock file.
+		lockFileContents := `# This file is maintained automatically by "terraform init".
+# Manual edits may be lost in future updates.
+
+provider "registry.terraform.io/hashicorp/test" {
+  version = "1.2.3"
+}
+
+provider "registry.terraform.io/hashicorp/test2" {
+  version = "3.2.1"
+  hashes = [
+    "h1:gv1gFnIZulslzchnaoyMJ5KoPvoRgVvSGb3tVS803iw=",
+  ]
+}`
+		if err := os.WriteFile(filepath.Join(wd.RootModuleDir(), dependencyLockFilename), []byte(lockFileContents), 0644); err != nil {
+			t.Fatalf("unable to overwrite dependency lock file as part of test setup: %s", err)
+		}
+
+		b, err := os.ReadFile("source-pss.tfstate")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		// hashicorp/test - source
+		sourcePssSchema := map[string]providers.Schema{
+			"test_src": {
+				Body: &configschema.Block{
+					Attributes: map[string]*configschema.Attribute{},
+				},
+			},
+		}
+		sourceProvider := mockPluggableStateStorageProvider(sourcePssSchema)
+		sourceProvider.MockStates = testing_provider.MockStateBytes{
+			"test_src": map[string][]byte{"default": []byte(b)},
+		}
+		// hashicorp/test2 - destination
+		destinationPssSchema := map[string]providers.Schema{
+			"test2_dst": {
+				Body: &configschema.Block{
+					Attributes: map[string]*configschema.Attribute{},
+				},
+			},
+		}
+		destinationProvider := mockPluggableStateStorageProvider(destinationPssSchema)
+		destinationProvider.MockStates = testing_provider.MockStateBytes{
+			"test2_dst": map[string][]byte{}, // No existing state in the destination
+		}
+
+		// Supplying providers via HTTP triggers security features.
+		providerSource := newMockProviderSourceUsingTestHttpServer(t, map[string][]string{
+			"hashicorp/test":  {"1.2.3"},
+			"hashicorp/test2": {"3.2.1"},
+		})
+
+		ui := cli.NewMockUi()
+		view, done := testView(t)
+		c := &StateMigrateCommand{
+			Meta: Meta{
+				Ui:                        ui,
+				View:                      view,
+				WorkingDir:                wd,
+				AllowExperimentalFeatures: true,
+				testingOverrides: &testingOverrides{
+					Providers: map[addrs.Provider]providers.Factory{
+						addrs.NewDefaultProvider("test"):  providers.FactoryFixed(sourceProvider),
+						addrs.NewDefaultProvider("test2"): providers.FactoryFixed(destinationProvider),
+					},
+				},
+				ProviderSource: providerSource,
+			},
+		}
+
+		_ = testInputMap(t, map[string]string{
+			"backend-migrate-copy-to-empty": "yes",
+			// Test doesn't assert approval of any providers
+		})
+
+		args := []string{"-no-color"}
+		code := c.Run(args)
+		out := done(t)
+		if code != 0 {
+			t.Fatalf("unexpected exit: %d\nstderr: %q", code, out.Stderr())
+		}
+
+		expectedMsg := []string{
+			"Initializing provider plugin for state store \"test_src\"...\n- Reusing previous version of hashicorp/test from the dependency lock file",
+			"Initializing provider plugin for state store \"test2_dst\"...\n- Reusing previous version of hashicorp/test2 from the dependency lock file",
+			`Migrating state from state store "test_src" (hashicorp/test) to state store "test2_dst" (hashicorp/test2)...`,
+		}
+		for _, expectedMsg := range expectedMsg {
+			if !strings.Contains(out.Stdout(), expectedMsg) {
+				t.Fatalf("expected output %q, got %q", expectedMsg, out.Stdout())
+			}
+		}
+
+		// Assert the state is migrated successfully to the destination state store by inspecting the mock.
+		b, err = destinationProvider.MockStates.Read("test2_dst", "default")
+		if err != nil {
+			t.Fatalf("unable to find migrated state in mock provider: %s", err)
+		}
+		s, err := statefile.Read(bytes.NewBuffer(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, ok := s.State.RootOutputValues["test"]
+		if !ok {
+			t.Fatalf("unable to find test output in migrated state")
+		}
+
+		// Assert the dependency lock file is unchanged, as both providers were already in the lock file.
+		lockFilePath := filepath.Join(wd.RootModuleDir(), dependencyLockFilename)
+		lockFileBytes, err := os.ReadFile(lockFilePath)
+		if err != nil {
+			t.Fatalf("unable to read dependency lock file: %s", err)
+		}
+
+		if diff := cmp.Diff(lockFileContents, string(lockFileBytes)); diff != "" {
+			t.Fatalf("unexpected dependency lock file contents, diff:\n%s", diff)
+		}
+	})
+
+	t.Run("only destination provider already in lock file, user prompted once", func(t *testing.T) {
+		wd := tempWorkingDirFixture(t, "state-store-changed/provider-used")
+		t.Chdir(wd.RootModuleDir())
+
+		// Replace dep lock file in fixtures so that the destination provider is already in the dep lock file, but the source provider is not.
+		lockFileContents := `# This file is maintained automatically by "terraform init".
+# Manual edits may be lost in future updates.
+
+provider "registry.terraform.io/hashicorp/test2" {
+  version = "3.2.1"
+  hashes = [
+    "h1:gv1gFnIZulslzchnaoyMJ5KoPvoRgVvSGb3tVS803iw=",
+  ]
+}`
+		if err := os.WriteFile(filepath.Join(wd.RootModuleDir(), dependencyLockFilename), []byte(lockFileContents), 0644); err != nil {
+			t.Fatalf("unable to overwrite dependency lock file as part of test setup: %s", err)
+		}
+
+		b, err := os.ReadFile("source-pss.tfstate")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		// hashicorp/test
+		sourcePssSchema := map[string]providers.Schema{
+			"test_src": {
+				Body: &configschema.Block{
+					Attributes: map[string]*configschema.Attribute{},
+				},
+			},
+		}
+		sourceProvider := mockPluggableStateStorageProvider(sourcePssSchema)
+		sourceProvider.MockStates = testing_provider.MockStateBytes{
+			"test_src": map[string][]byte{"default": []byte(b)},
+		}
+		// hashicorp/test2
+		destinationPssSchema := map[string]providers.Schema{
+			"test2_dst": {
+				Body: &configschema.Block{
+					Attributes: map[string]*configschema.Attribute{},
+				},
+			},
+		}
+		destinationProvider := mockPluggableStateStorageProvider(destinationPssSchema)
+		destinationProvider.MockStates = testing_provider.MockStateBytes{
+			"test2_dst": map[string][]byte{}, // No existing state in the destination
+		}
+
+		// Supplying providers via HTTP triggers security features.
+		providerSource := newMockProviderSourceUsingTestHttpServer(t, map[string][]string{
+			"hashicorp/test":  {"1.2.3"},
+			"hashicorp/test2": {"3.2.1"},
+		})
+
+		ui := cli.NewMockUi()
+		view, done := testView(t)
+		c := &StateMigrateCommand{
+			Meta: Meta{
+				Ui:                        ui,
+				View:                      view,
+				WorkingDir:                wd,
+				AllowExperimentalFeatures: true,
+				testingOverrides: &testingOverrides{
+					Providers: map[addrs.Provider]providers.Factory{
+						addrs.NewDefaultProvider("test"):  providers.FactoryFixed(sourceProvider),
+						addrs.NewDefaultProvider("test2"): providers.FactoryFixed(destinationProvider),
+					},
+				},
+				ProviderSource: providerSource,
+			},
+		}
+
+		_ = testInputMap(t, map[string]string{
+			"approve-provider-test-1.2.3":   "yes",
+			"backend-migrate-copy-to-empty": "yes",
+		})
+
+		args := []string{"-no-color"}
+		code := c.Run(args)
+		out := done(t)
+		if code != 0 {
+			t.Fatalf("unexpected exit: %d\nstderr: %q", code, out.Stderr())
+		}
+
+		expectedMsg := []string{
+			"Initializing provider plugin for state store \"test_src\"...\n- Finding hashicorp/test versions matching \"1.2.3\"...\n- Installing hashicorp/test v1.2.3...\n- Installed hashicorp/test v1.2.3 (verified checksum)",
+			"Initializing provider plugin for state store \"test2_dst\"...\n- Reusing previous version of hashicorp/test2 from the dependency lock file",
+			`Migrating state from state store "test_src" (hashicorp/test) to state store "test2_dst" (hashicorp/test2)...`,
+		}
+		for _, expectedMsg := range expectedMsg {
+			if !strings.Contains(out.Stdout(), expectedMsg) {
+				t.Fatalf("expected output %q, got %q", expectedMsg, out.Stdout())
+			}
+		}
+
+		// Assert the state is migrated successfully to the destination state store by inspecting the mock.
+		b, err = destinationProvider.MockStates.Read("test2_dst", "default")
+		if err != nil {
+			t.Fatalf("unable to find migrated state in mock provider: %s", err)
+		}
+		s, err := statefile.Read(bytes.NewBuffer(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, ok := s.State.RootOutputValues["test"]
+		if !ok {
+			t.Fatalf("unable to find test output in migrated state")
+		}
+
+		// Assert the dependency lock file is unchanged, as it was already in the lock file.
+		lockFilePath := filepath.Join(wd.RootModuleDir(), dependencyLockFilename)
+		lockFileBytes, err := os.ReadFile(lockFilePath)
+		if err != nil {
+			t.Fatalf("unable to read dependency lock file: %s", err)
+		}
+
+		if diff := cmp.Diff(lockFileContents, string(lockFileBytes)); diff != "" {
+			t.Fatalf("unexpected dependency lock file contents, diff:\n%s", diff)
+		}
+	})
+
+	t.Run("only source provider already in lock file, user prompted once", func(t *testing.T) {
+		wd := tempWorkingDirFixture(t, "state-store-changed/provider-used")
+		t.Chdir(wd.RootModuleDir())
+
+		b, err := os.ReadFile("source-pss.tfstate")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		// hashicorp/test - source
+		sourcePssSchema := map[string]providers.Schema{
+			"test_src": {
+				Body: &configschema.Block{
+					Attributes: map[string]*configschema.Attribute{},
+				},
+			},
+		}
+		sourceProvider := mockPluggableStateStorageProvider(sourcePssSchema)
+		sourceProvider.MockStates = testing_provider.MockStateBytes{
+			"test_src": map[string][]byte{"default": []byte(b)},
+		}
+		// hashicorp/test2 - destination
+		destinationPssSchema := map[string]providers.Schema{
+			"test2_dst": {
+				Body: &configschema.Block{
+					Attributes: map[string]*configschema.Attribute{},
+				},
+			},
+		}
+		destinationProvider := mockPluggableStateStorageProvider(destinationPssSchema)
+		destinationProvider.MockStates = testing_provider.MockStateBytes{
+			"test2_dst": map[string][]byte{}, // No existing state in the destination
+		}
+
+		// Supplying providers via HTTP triggers security features.
+		providerSource := newMockProviderSourceUsingTestHttpServer(t, map[string][]string{
+			"hashicorp/test":  {"1.2.3"},
+			"hashicorp/test2": {"3.2.1"},
+		})
+
+		ui := cli.NewMockUi()
+		view, done := testView(t)
+		c := &StateMigrateCommand{
+			Meta: Meta{
+				Ui:                        ui,
+				View:                      view,
+				WorkingDir:                wd,
+				AllowExperimentalFeatures: true,
+				testingOverrides: &testingOverrides{
+					Providers: map[addrs.Provider]providers.Factory{
+						addrs.NewDefaultProvider("test"):  providers.FactoryFixed(sourceProvider),
+						addrs.NewDefaultProvider("test2"): providers.FactoryFixed(destinationProvider),
+					},
+				},
+				ProviderSource: providerSource,
+			},
+		}
+
+		_ = testInputMap(t, map[string]string{
+			"approve-provider-test2-3.2.1":  "yes",
+			"backend-migrate-copy-to-empty": "yes",
+		})
+
+		args := []string{"-no-color"}
+		code := c.Run(args)
+		out := done(t)
+		if code != 0 {
+			t.Fatalf("unexpected exit: %d\nstderr: %q", code, out.Stderr())
+		}
+
+		expectedMsg := []string{
+			"Initializing provider plugin for state store \"test_src\"...\n- Reusing previous version of hashicorp/test from the dependency lock file",
+			"Initializing provider plugin for state store \"test2_dst\"...\n- Finding latest version of hashicorp/test2...\n- Installing hashicorp/test2 v3.2.1...\n- Installed hashicorp/test2 v3.2.1 (verified checksum)",
+			`Migrating state from state store "test_src" (hashicorp/test) to state store "test2_dst" (hashicorp/test2)...`,
+		}
+		for _, expectedMsg := range expectedMsg {
+			if !strings.Contains(out.Stdout(), expectedMsg) {
+				t.Fatalf("expected output %q, got %q", expectedMsg, out.Stdout())
+			}
+		}
+
+		// Assert the state is migrated successfully to the destination state store by inspecting the mock.
+		b, err = destinationProvider.MockStates.Read("test2_dst", "default")
+		if err != nil {
+			t.Fatalf("unable to find migrated state in mock provider: %s", err)
+		}
+		s, err := statefile.Read(bytes.NewBuffer(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, ok := s.State.RootOutputValues["test"]
+		if !ok {
+			t.Fatalf("unable to find test output in migrated state")
+		}
+
+		// Assert the dependency lock file contains the destination provider,
+		// and the source provider hasn't been removed.
+		lockFilePath := filepath.Join(wd.RootModuleDir(), dependencyLockFilename)
+		lockFileBytes, err := os.ReadFile(lockFilePath)
+		if err != nil {
+			t.Fatalf("unable to read dependency lock file: %s", err)
+		}
+
+		lockFileContents := `# This file is maintained automatically by "terraform init".
+# Manual edits may be lost in future updates.
+
+provider "registry.terraform.io/hashicorp/test" {
+  version = "1.2.3"
+}
+
+provider "registry.terraform.io/hashicorp/test2" {
+  version = "3.2.1"
+  hashes = [
+    "h1:gv1gFnIZulslzchnaoyMJ5KoPvoRgVvSGb3tVS803iw=",
+  ]
+}
+`
+
+		if diff := cmp.Diff(lockFileContents, string(lockFileBytes)); diff != "" {
+			t.Fatalf("unexpected dependency lock file contents, diff:\n%s", diff)
+		}
+	})
+
+	t.Run("no lock file, user prompted for both providers", func(t *testing.T) {
+		wd := tempWorkingDirFixture(t, "state-store-changed/provider-used")
+		t.Chdir(wd.RootModuleDir())
+
+		// Remove lock file, so source provider isn't in the dep lock file for this test scenario
+		if err := os.Remove(filepath.Join(wd.RootModuleDir(), dependencyLockFilename)); err != nil {
+			t.Fatalf("error while deleting lock file during test setup: %s", err)
+		}
+
+		b, err := os.ReadFile("source-pss.tfstate")
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		// hashicorp/test - source
+		sourcePssSchema := map[string]providers.Schema{
+			"test_src": {
+				Body: &configschema.Block{
+					Attributes: map[string]*configschema.Attribute{},
+				},
+			},
+		}
+		sourceProvider := mockPluggableStateStorageProvider(sourcePssSchema)
+		sourceProvider.MockStates = testing_provider.MockStateBytes{
+			"test_src": map[string][]byte{"default": []byte(b)},
+		}
+		// hashicorp/test2 - destination
+		destinationPssSchema := map[string]providers.Schema{
+			"test2_dst": {
+				Body: &configschema.Block{
+					Attributes: map[string]*configschema.Attribute{},
+				},
+			},
+		}
+		destinationProvider := mockPluggableStateStorageProvider(destinationPssSchema)
+		destinationProvider.MockStates = testing_provider.MockStateBytes{
+			"test2_dst": map[string][]byte{}, // No existing state in the destination
+		}
+
+		// Supplying providers via HTTP triggers security features.
+		providerSource := newMockProviderSourceUsingTestHttpServer(t, map[string][]string{
+			"hashicorp/test":  {"1.2.3"},
+			"hashicorp/test2": {"3.2.1"},
+		})
+
+		ui := cli.NewMockUi()
+		view, done := testView(t)
+		c := &StateMigrateCommand{
+			Meta: Meta{
+				Ui:                        ui,
+				View:                      view,
+				WorkingDir:                wd,
+				AllowExperimentalFeatures: true,
+				testingOverrides: &testingOverrides{
+					Providers: map[addrs.Provider]providers.Factory{
+						addrs.NewDefaultProvider("test"):  providers.FactoryFixed(sourceProvider),
+						addrs.NewDefaultProvider("test2"): providers.FactoryFixed(destinationProvider),
+					},
+				},
+				ProviderSource: providerSource,
+			},
+		}
+
+		_ = testInputMap(t, map[string]string{
+			"approve-provider-test-1.2.3":   "yes",
+			"approve-provider-test2-3.2.1":  "yes",
+			"backend-migrate-copy-to-empty": "yes",
+		})
+
+		args := []string{"-no-color"}
+		code := c.Run(args)
+		out := done(t)
+		if code != 0 {
+			t.Fatalf("unexpected exit: %d\nstderr: %q", code, out.Stderr())
+		}
+
+		expectedMsg := []string{
+			"Initializing provider plugin for state store \"test_src\"...\n- Finding hashicorp/test versions matching \"1.2.3\"...\n- Installing hashicorp/test v1.2.3...\n- Installed hashicorp/test v1.2.3 (verified checksum)",
+			"Initializing provider plugin for state store \"test2_dst\"...\n- Finding latest version of hashicorp/test2...\n- Installing hashicorp/test2 v3.2.1...\n- Installed hashicorp/test2 v3.2.1 (verified checksum)",
+			`Migrating state from state store "test_src" (hashicorp/test) to state store "test2_dst" (hashicorp/test2)...`,
+		}
+		for _, expectedMsg := range expectedMsg {
+			if !strings.Contains(out.Stdout(), expectedMsg) {
+				t.Fatalf("expected output %q, got %q", expectedMsg, out.Stdout())
+			}
+		}
+
+		// Assert the state is migrated successfully to the destination state store by inspecting the mock.
+		b, err = destinationProvider.MockStates.Read("test2_dst", "default")
+		if err != nil {
+			t.Fatalf("unable to find migrated state in mock provider: %s", err)
+		}
+		s, err := statefile.Read(bytes.NewBuffer(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, ok := s.State.RootOutputValues["test"]
+		if !ok {
+			t.Fatalf("unable to find test output in migrated state")
+		}
+
+		// Assert the dependency lock file contains the destination provider,
+		// and the source provider hasn't been removed.
+		lockFilePath := filepath.Join(wd.RootModuleDir(), dependencyLockFilename)
+		lockFileBytes, err := os.ReadFile(lockFilePath)
+		if err != nil {
+			t.Fatalf("unable to read dependency lock file: %s", err)
+		}
+
+		lockFileContents := `# This file is maintained automatically by "terraform init".
+# Manual edits may be lost in future updates.
+
+provider "registry.terraform.io/hashicorp/test2" {
+  version = "3.2.1"
+  hashes = [
+    "h1:gv1gFnIZulslzchnaoyMJ5KoPvoRgVvSGb3tVS803iw=",
+  ]
+}
+`
+
+		if diff := cmp.Diff(lockFileContents, string(lockFileBytes)); diff != "" {
 			t.Fatalf("unexpected dependency lock file contents, diff:\n%s", diff)
 		}
 	})

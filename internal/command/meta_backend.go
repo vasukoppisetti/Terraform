@@ -24,6 +24,7 @@ import (
 	"github.com/hashicorp/hcl/v2/hcldec"
 	"github.com/zclconf/go-cty/cty"
 
+	"github.com/hashicorp/terraform/internal/addrs"
 	"github.com/hashicorp/terraform/internal/backend"
 	"github.com/hashicorp/terraform/internal/backend/backendrun"
 	backendInit "github.com/hashicorp/terraform/internal/backend/init"
@@ -3054,6 +3055,139 @@ func (m *Meta) StateStoreProviderFactoryFromConfigState(cfgState *workdir.StateS
 	}
 
 	return factory, diags
+}
+
+// SafeStateStoreProviderInstallAction describes the action that should be taken by Terraform based on whether
+// pluggable state storage is in use, if the provider is going to be downloaded via HTTP or not,
+// and whether Terraform is being run in automation or not.
+type SafeStateStoreProviderInstallAction rune
+
+const (
+	Invalid         SafeStateStoreProviderInstallAction = 0
+	Proceed         SafeStateStoreProviderInstallAction = 'P'
+	RequireApproval SafeStateStoreProviderInstallAction = 'A'
+)
+
+// determineSafeProviderInstallAction returns a `SafeProviderInstallAction` rune that instructs calling code about what to do following download of the state store provider.
+// The `providerLocations` map parameter is expected to be created by the `FetchPackageBegin` callback, which is called during provider download.
+func (m *Meta) determineSafeProviderInstallAction(provider addrs.Provider, providerLocations map[addrs.Provider]getproviders.PackageLocation, previousLocks *depsfile.Locks) SafeStateStoreProviderInstallAction {
+	location, ok := providerLocations[provider]
+	if !ok || previousLocks.AllProviders()[provider] != nil {
+		// Either:
+		//  - the provider was already downloaded to the cache (ok == false, due to FetchPackageBegin callback not being invoked)
+		// or:
+		//  - the provider isn't already downloaded to the cache BUT installation is controlled by a lock file.
+		//
+		// In both cases trust is already established; skip requesting approval.
+		log.Printf("[TRACE] init (getProvidersFromConfig): the state storage provider %s (%q) was present in a dependency lock file during provider installation, so we consider it safe", provider.Type, provider)
+		return Proceed
+	} else {
+		// The provider wasn't in the dependency lock file so it's being download for the first time
+		// (we block upgrading the state store provider in this method).
+		log.Printf("[TRACE] init (getProvidersFromConfig): the state storage provider %s (%q) will be changed in the dependency lock file during provider installation.", provider.Type, provider)
+		switch location.(type) {
+		case getproviders.PackageLocalArchive, getproviders.PackageLocalDir:
+			// If the provider is downloaded from a local source we assume it's safe.
+			// We don't require presence of the -safe-init flag, or require input from the user to approve its usage.
+			log.Printf("[TRACE] init (getProvidersFromConfig): the state storage provider %s (%q) is downloaded from a local source, so we consider it safe.", provider.Type, provider)
+			return Proceed
+		case getproviders.PackageHTTPURL:
+			log.Printf("[DEBUG] init (getProvidersFromConfig): the state storage provider %s (%q) is downloaded via HTTP, so we consider it potentially unsafe.", provider.Type, provider)
+			return RequireApproval
+		default:
+			panic(fmt.Sprintf("init (getProvidersFromConfig): unexpected provider location type for state storage provider %q: %T", provider, location))
+		}
+	}
+}
+
+func (m *Meta) handleSafeProviderInstallAction(action SafeStateStoreProviderInstallAction, provider addrs.Provider, stateStoreProviderAuthResult *getproviders.PackageAuthenticationResult, locksAfterInstall, locksBeforeInstall *depsfile.Locks) tfdiags.Diagnostics {
+	var diags tfdiags.Diagnostics
+
+	switch action {
+	case Proceed:
+		// do nothing; provider is already trusted and there's no need to notify the user.
+	case RequireApproval:
+		if m.input {
+			// Prompt the user about trusting the provider used for state storage.
+			diags = diags.Append(m.promptStateStorageProviderApproval(provider, locksAfterInstall, stateStoreProviderAuthResult))
+			if diags.HasErrors() {
+				return diags
+			}
+		} else {
+			// Confirm that a lock was used to control download.
+			// Note: we have to wait and do that here because at this point we know the provider was downloaded from a source that requires additional info about trust.
+			if locksBeforeInstall.Provider(provider) == nil {
+				// No lock was provided for the state store provider either through pre-existing locks or through CLI flags.
+				diags = diags.Append(tfdiags.Sourceless(
+					tfdiags.Error,
+					"Missing lock for state store provider",
+					`Terraform is initializing a state store for the first time in a non-interactive mode but no lock was found for the state store provider. In this scenario Terraform needs a pre-existing dependency lock for the state store provider to be present in the working directory's dependency lock file, or present in another file supplied via CLI flags.
+If you are performing a "terraform init" command in automation, make sure to supply a lock file for the state store provider using the -state-provider-lock-file flag.
+If you are performing a "terraform state migrate" command in automation, make sure to supply a lock file for the source and/or destination state store providers using -source-provider-lock-file and/or -destination-provider-lock-file flags.
+
+To get a sufficient lock file to supply via these flags, create a minimal configuration with the specific provider and version you need to use. Then, perform "terraform init" manually to create a dependency lock file describing that provider. After checking the lock file's contents you can retry the original command that produced this error while supplying the path to that lock file via the appropriate CLI flag.`,
+				))
+				return diags
+			}
+		}
+	default:
+		// Handle Invalid or unexpected action types
+		panic(fmt.Sprintf("When installing providers described in the config Terraform couldn't determine what 'safe init' action should be taken and returned action type %T. This is a bug in Terraform and should be reported.", action))
+	}
+
+	return diags
+}
+
+// promptStateStorageProviderApproval is used when Terraform is unsure about the safety of the provider downloaded for state storage
+// purposes, and we need to prompt the user to approve or reject using it.
+func (m *Meta) promptStateStorageProviderApproval(stateStorageProvider addrs.Provider, locksAfterInstall *depsfile.Locks, authResult *getproviders.PackageAuthenticationResult) tfdiags.Diagnostics {
+	var diags tfdiags.Diagnostics
+
+	// If we can receive input then we prompt for ok from the user
+	lock := locksAfterInstall.Provider(stateStorageProvider)
+
+	var hashList strings.Builder
+	for _, hash := range lock.PreferredHashes() {
+		hashList.WriteString(fmt.Sprintf("- %s\n", hash))
+	}
+
+	var authentication string
+	if authResult != nil && authResult.KeyID != "" {
+		authentication = fmt.Sprintf("%s, key ID %s", authResult.String(), authResult.KeyID)
+	} else {
+		authentication = authResult.String()
+	}
+
+	v, err := m.UIInput().Input(context.Background(), &terraform.InputOpts{
+		Id: fmt.Sprintf("approve-provider-%s-%s", lock.Provider().Type, lock.Version()), // E.g. approve-provider-aws-4.0.0. This needs to be unique in case the command needs approval for >1 provider.
+		Query: fmt.Sprintf(`Do you want to use provider %q (%s), version %s, for managing state?
+Platform: %s
+Authentication: %s
+Hashes:
+%s
+`,
+			lock.Provider().Type,
+			lock.Provider(),
+			lock.Version(),
+			getproviders.CurrentPlatform.String(),
+			authentication,
+			hashList.String(),
+		),
+		Description: fmt.Sprintf(`Check the details above for provider %q and confirm that you trust the provider.
+	Only 'yes' will be accepted to confirm.`, lock.Provider().Type),
+	})
+	if err != nil {
+		return diags.Append(fmt.Errorf("Failed to approve use of state storage provider: %s", err))
+	}
+	if v != "yes" {
+		return diags.Append(
+			fmt.Errorf("State store provider %q (%s) was not approved, so init cannot continue.",
+				lock.Provider().Type,
+				lock.Provider(),
+			),
+		)
+	}
+	return diags
 }
 
 //-------------------------------------------------------------------
