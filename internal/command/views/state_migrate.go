@@ -15,6 +15,11 @@ type StateMigrate interface {
 	Log(message string, params ...any)
 	Diagnostics(diags tfdiags.Diagnostics)
 
+	// EmptyMessage logs an empty message to space out human output.
+	// If/when machine-readable JSON output is supported in future
+	// StateMigrateJSON' implementation of this method should be a no-op.
+	EmptyMessage()
+
 	ProviderInstaller
 }
 
@@ -43,6 +48,10 @@ func (s *StateMigrateHuman) Diagnostics(diags tfdiags.Diagnostics) {
 func (s *StateMigrateHuman) Log(message string, params ...any) {
 	msg := s.view.colorize.Color(fmt.Sprintf(message, params...))
 	s.view.streams.Println(msg)
+}
+
+func (s *StateMigrateHuman) EmptyMessage() {
+	s.view.streams.Println()
 }
 
 // Implements ProviderInstaller interface.
